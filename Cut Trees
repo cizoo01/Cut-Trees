@@ -1,0 +1,464 @@
+--[[
+	ENHANCED VISUAL KEY SYSTEM SCRIPT - PREMIUM EDITION
+	- Version 3.0 Professional with Maximum User Guidance
+	- Logic: Copies link and provides clear step-by-step instructions
+	- Design: Ultra-modern UI with attention-grabbing animations
+	- Maximum emphasis on link navigation for key retrieval
+]]
+
+-- // PREVENT GUI DUPLICATION
+if game:GetService("CoreGui"):FindFirstChild("VisualInjectorGUI_V3") then
+    game:GetService("CoreGui"):FindFirstChild("VisualInjectorGUI_V3"):Destroy()
+end
+
+-- // SERVICES
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+-- // CONFIGURATION
+local config = {
+    -- Insert your link here that the user should receive (e.g., Linkvertise)
+    keyLink = "https://scriptkey.icu/", 
+
+    -- The key that the user must enter after visiting the link
+    correctKey = "KEY-FROM-WEBSITE-123",
+
+    colors = {
+        background = Color3.fromRGB(15, 15, 20),
+        frame = Color3.fromRGB(25, 25, 33),
+        frameLight = Color3.fromRGB(35, 35, 45),
+        stroke = Color3.fromRGB(120, 85, 240),
+        strokeGlow = Color3.fromRGB(140, 100, 255),
+        primary = Color3.fromRGB(88, 101, 242),
+        primaryHover = Color3.fromRGB(108, 121, 255),
+        secondary = Color3.fromRGB(110, 80, 220),
+        secondaryHover = Color3.fromRGB(130, 100, 240),
+        text_light = Color3.fromRGB(245, 245, 255),
+        text_medium = Color3.fromRGB(200, 200, 220),
+        text_dark = Color3.fromRGB(140, 140, 160),
+        success = Color3.fromRGB(88, 242, 132),
+        successGlow = Color3.fromRGB(108, 255, 152),
+        error = Color3.fromRGB(237, 66, 69),
+        errorGlow = Color3.fromRGB(255, 86, 89),
+        warning = Color3.fromRGB(255, 170, 0),
+        urgent = Color3.fromRGB(255, 195, 0),
+        urgentGlow = Color3.fromRGB(255, 215, 0)
+    }
+}
+
+-- // VARIABLES
+local isBusy = false
+local pulseConnection = nil
+local instructionConnection = nil
+local linkCopied = false
+
+-- // CREATE GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "VisualInjectorGUI_V3"
+screenGui.Parent = game:GetService("CoreGui")
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Create main window
+local mainFrame = Instance.new("Frame")
+mainFrame.Parent = screenGui
+mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+mainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+mainFrame.Size = UDim2.new(0, 500, 0, 410)
+mainFrame.BackgroundColor3 = config.colors.frame
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = true
+mainFrame.ZIndex = 3
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 14)
+corner.Parent = mainFrame
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = config.colors.stroke
+stroke.Thickness = 2.5
+stroke.Transparency = 0
+stroke.Parent = mainFrame
+
+-- Create header section with gradient
+local headerFrame = Instance.new("Frame")
+headerFrame.Parent = mainFrame
+headerFrame.Size = UDim2.new(1, 0, 0, 70)
+headerFrame.BackgroundColor3 = config.colors.primary
+headerFrame.BorderSizePixel = 0
+headerFrame.ZIndex = 4
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 14)
+headerCorner.Parent = headerFrame
+
+-- Fix header corners (only top)
+local headerFix = Instance.new("Frame")
+headerFix.Parent = headerFrame
+headerFix.Size = UDim2.new(1, 0, 0, 20)
+headerFix.Position = UDim2.new(0, 0, 1, -20)
+headerFix.BackgroundColor3 = config.colors.primary
+headerFix.BorderSizePixel = 0
+headerFix.ZIndex = 4
+
+-- UI Elements
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Parent = headerFrame
+titleLabel.Size = UDim2.new(1, 0, 0.7, 0)
+titleLabel.Position = UDim2.new(0, 0, 0.15, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Font = Enum.Font.SourceSansBold
+titleLabel.Text = "AUTHENTICATION SYSTEM"
+titleLabel.TextColor3 = config.colors.text_light
+titleLabel.TextSize = 24
+titleLabel.TextStrokeTransparency = 0.8
+titleLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
+titleLabel.ZIndex = 5
+
+local subtitleLabel = Instance.new("TextLabel")
+subtitleLabel.Parent = headerFrame
+subtitleLabel.Size = UDim2.new(1, 0, 0.3, 0)
+subtitleLabel.Position = UDim2.new(0, 0, 0.6, 0)
+subtitleLabel.BackgroundTransparency = 1
+subtitleLabel.Font = Enum.Font.SourceSans
+subtitleLabel.Text = "Secure Access Portal v3.0"
+subtitleLabel.TextColor3 = config.colors.text_medium
+subtitleLabel.TextSize = 14
+subtitleLabel.ZIndex = 5
+
+-- URGENT INSTRUCTION PANEL - MAXIMUM VISIBILITY
+local instructionPanel = Instance.new("Frame")
+instructionPanel.Parent = mainFrame
+instructionPanel.Size = UDim2.new(0, 460, 0, 120)
+instructionPanel.Position = UDim2.new(0.5, 0, 0.32, 0)
+instructionPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+instructionPanel.BackgroundColor3 = config.colors.urgent
+instructionPanel.BackgroundTransparency = 0.9
+instructionPanel.ZIndex = 5
+
+local instructionCorner = Instance.new("UICorner")
+instructionCorner.CornerRadius = UDim.new(0, 12)
+instructionCorner.Parent = instructionPanel
+
+local instructionStroke = Instance.new("UIStroke")
+instructionStroke.Color = config.colors.urgent
+instructionStroke.Thickness = 2
+instructionStroke.Transparency = 0
+instructionStroke.Parent = instructionPanel
+
+-- Step by step instructions
+local step1Label = Instance.new("TextLabel")
+step1Label.Parent = instructionPanel
+step1Label.Size = UDim2.new(0.9, 0, 0, 30)
+step1Label.Position = UDim2.new(0.05, 0, 0.1, 0)
+step1Label.BackgroundTransparency = 1
+step1Label.Font = Enum.Font.SourceSansBold
+step1Label.Text = "STEP 1: Click 'GET KEY' to copy the link"
+step1Label.TextColor3 = config.colors.text_light
+step1Label.TextSize = 16
+step1Label.TextXAlignment = Enum.TextXAlignment.Left
+step1Label.ZIndex = 6
+
+local step2Label = Instance.new("TextLabel")
+step2Label.Parent = instructionPanel
+step2Label.Size = UDim2.new(0.9, 0, 0, 30)
+step2Label.Position = UDim2.new(0.05, 0, 0.37, 0)
+step2Label.BackgroundTransparency = 1
+step2Label.Font = Enum.Font.SourceSansBold
+step2Label.Text = "STEP 2: Open your browser and paste the link"
+step2Label.TextColor3 = config.colors.text_light
+step2Label.TextSize = 16
+step2Label.TextXAlignment = Enum.TextXAlignment.Left
+step2Label.ZIndex = 6
+
+local step3Label = Instance.new("TextLabel")
+step3Label.Parent = instructionPanel
+step3Label.Size = UDim2.new(0.9, 0, 0, 30)
+step3Label.Position = UDim2.new(0.05, 0, 0.64, 0)
+step3Label.BackgroundTransparency = 1
+step3Label.Font = Enum.Font.SourceSansBold
+step3Label.Text = "STEP 3: Get the key and enter it below"
+step3Label.TextColor3 = config.colors.text_light
+step3Label.TextSize = 16
+step3Label.TextXAlignment = Enum.TextXAlignment.Left
+step3Label.ZIndex = 6
+
+-- Key input with icon and placeholder
+local keyInputContainer = Instance.new("Frame")
+keyInputContainer.Parent = mainFrame
+keyInputContainer.Size = UDim2.new(0, 420, 0, 48)
+keyInputContainer.Position = UDim2.new(0.5, 0, 0.55, 0)
+keyInputContainer.AnchorPoint = Vector2.new(0.5, 0.5)
+keyInputContainer.BackgroundColor3 = config.colors.background
+keyInputContainer.ZIndex = 4
+
+local keyInputCorner = Instance.new("UICorner")
+keyInputCorner.CornerRadius = UDim.new(0, 10)
+keyInputCorner.Parent = keyInputContainer
+
+local keyInputStroke = Instance.new("UIStroke")
+keyInputStroke.Color = config.colors.stroke
+keyInputStroke.Thickness = 1
+keyInputStroke.Transparency = 0.5
+keyInputStroke.Parent = keyInputContainer
+
+local keyInput = Instance.new("TextBox")
+keyInput.Parent = keyInputContainer
+keyInput.Size = UDim2.new(1, -20, 1, 0)
+keyInput.Position = UDim2.new(0, 10, 0, 0)
+keyInput.BackgroundTransparency = 1
+keyInput.PlaceholderText = "KEY: Enter your activation key here..."
+keyInput.Font = Enum.Font.Code
+keyInput.Text = ""
+keyInput.TextColor3 = config.colors.text_light
+keyInput.PlaceholderColor3 = config.colors.text_dark
+keyInput.TextSize = 16
+keyInput.ClearTextOnFocus = false
+keyInput.ZIndex = 5
+
+-- Status label with animation
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Parent = mainFrame
+statusLabel.Size = UDim2.new(0, 420, 0, 50)
+statusLabel.Position = UDim2.new(0.5, 0, 0.70, 0)
+statusLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Font = Enum.Font.SourceSansBold
+statusLabel.Text = "YOU MUST VISIT THE LINK TO GET YOUR KEY!"
+statusLabel.TextColor3 = config.colors.warning
+statusLabel.TextSize = 15
+statusLabel.TextWrapped = true
+statusLabel.ZIndex = 4
+
+-- Buttons with enhanced styling
+local getKeyButton = Instance.new("TextButton")
+getKeyButton.Parent = mainFrame
+getKeyButton.Size = UDim2.new(0, 200, 0, 48)
+getKeyButton.Position = UDim2.new(0.27, 0, 0.87, 0)
+getKeyButton.AnchorPoint = Vector2.new(0.5, 0.5)
+getKeyButton.BackgroundColor3 = config.colors.urgent
+getKeyButton.Font = Enum.Font.SourceSansBold
+getKeyButton.Text = "GET KEY (CLICK ME!)"
+getKeyButton.TextColor3 = Color3.new(0, 0, 0)
+getKeyButton.TextSize = 16
+getKeyButton.AutoButtonColor = false
+getKeyButton.ZIndex = 4
+
+local getKeyCorner = Instance.new("UICorner")
+getKeyCorner.CornerRadius = UDim.new(0, 10)
+getKeyCorner.Parent = getKeyButton
+
+local getKeyStroke = Instance.new("UIStroke")
+getKeyStroke.Color = config.colors.urgentGlow
+getKeyStroke.Thickness = 2
+getKeyStroke.Transparency = 0
+getKeyStroke.Parent = getKeyButton
+
+local activateButton = Instance.new("TextButton")
+activateButton.Parent = mainFrame
+activateButton.Size = UDim2.new(0, 200, 0, 48)
+activateButton.Position = UDim2.new(0.73, 0, 0.87, 0)
+activateButton.AnchorPoint = Vector2.new(0.5, 0.5)
+activateButton.BackgroundColor3 = config.colors.primary
+activateButton.Font = Enum.Font.SourceSansBold
+activateButton.Text = "ACTIVATE KEY"
+activateButton.TextColor3 = config.colors.text_light
+activateButton.TextSize = 16
+activateButton.AutoButtonColor = false
+activateButton.ZIndex = 4
+
+local activateCorner = Instance.new("UICorner")
+activateCorner.CornerRadius = UDim.new(0, 10)
+activateCorner.Parent = activateButton
+
+local activateStroke = Instance.new("UIStroke")
+activateStroke.Color = config.colors.primaryHover
+activateStroke.Thickness = 0
+activateStroke.Transparency = 0.5
+activateStroke.Parent = activateButton
+
+-- Arrow pointing to browser indicator
+local browserIndicator = Instance.new("TextLabel")
+browserIndicator.Parent = mainFrame
+browserIndicator.Size = UDim2.new(0, 200, 0, 30)
+browserIndicator.Position = UDim2.new(0.27, 0, 0.95, 0)
+browserIndicator.AnchorPoint = Vector2.new(0.5, 0.5)
+browserIndicator.BackgroundTransparency = 1
+browserIndicator.Font = Enum.Font.SourceSansBold
+browserIndicator.Text = "CLICK HERE FIRST"
+browserIndicator.TextColor3 = config.colors.urgentGlow
+browserIndicator.TextSize = 14
+browserIndicator.ZIndex = 5
+
+-- // FUNCTIONS AND LOGIC
+
+local function updateStatus(message, color)
+    statusLabel.Text = message
+    statusLabel.TextColor3 = color
+    
+    -- Pulse animation for status
+    local pulseTween = TweenService:Create(statusLabel, 
+        TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), 
+        {TextTransparency = 0.3}
+    )
+    pulseTween:Play()
+    pulseTween.Completed:Connect(function()
+        TweenService:Create(statusLabel, 
+            TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), 
+            {TextTransparency = 0}
+        ):Play()
+    end)
+end
+
+local function animateInstructions()
+    spawn(function()
+        while true do
+            if not linkCopied then
+                getKeyButton.BackgroundColor3 = config.colors.urgent
+                wait(0.5)
+                getKeyButton.BackgroundColor3 = config.colors.urgentGlow
+                wait(0.5)
+            else
+                break
+            end
+        end
+    end)
+end
+
+local function shakeFrame()
+    local originalPosition = mainFrame.Position
+    for i = 1, 6 do
+        local offset = (i % 2 == 0) and -8 or 8
+        mainFrame.Position = UDim2.new(originalPosition.X.Scale, originalPosition.X.Offset + offset, originalPosition.Y.Scale, originalPosition.Y.Offset)
+        wait(0.06)
+    end
+    mainFrame.Position = originalPosition
+end
+
+-- // EVENT CONNECTIONS
+
+getKeyButton.MouseButton1Click:Connect(function()
+    if isBusy then return end
+    isBusy = true
+    linkCopied = true
+    
+    if setclipboard then
+        setclipboard(config.keyLink)
+        updateStatus("LINK COPIED! NOW PASTE IT IN YOUR BROWSER!", config.colors.success)
+        getKeyButton.Text = "COPIED TO CLIPBOARD!"
+        getKeyButton.BackgroundColor3 = config.colors.success
+        browserIndicator.Text = "NOW ENTER KEY"
+        browserIndicator.TextColor3 = config.colors.success
+        
+        -- Update instruction panel
+        step1Label.TextColor3 = config.colors.success
+        step1Label.Text = "STEP 1: Link copied successfully!"
+        step2Label.TextColor3 = config.colors.urgentGlow
+        step2Label.TextSize = 18
+        
+        -- Big notification
+        local bigNotif = Instance.new("TextLabel")
+        bigNotif.Parent = screenGui
+        bigNotif.Size = UDim2.new(0, 600, 0, 80)
+        bigNotif.Position = UDim2.new(0.5, 0, 0.1, 0)
+        bigNotif.AnchorPoint = Vector2.new(0.5, 0.5)
+        bigNotif.BackgroundColor3 = config.colors.urgentGlow
+        bigNotif.Font = Enum.Font.SourceSansBold
+        bigNotif.Text = "OPEN YOUR BROWSER AND PASTE THE LINK!"
+        bigNotif.TextColor3 = Color3.new(0, 0, 0)
+        bigNotif.TextSize = 24
+        bigNotif.ZIndex = 10
+        
+        local bigNotifCorner = Instance.new("UICorner")
+        bigNotifCorner.CornerRadius = UDim.new(0, 12)
+        bigNotifCorner.Parent = bigNotif
+        
+        wait(5)
+        bigNotif:Destroy()
+    else
+        updateStatus("Copy error. Check F9 console for the link", config.colors.error)
+        print("=======================================")
+        print("YOUR KEY ACTIVATION LINK:")
+        print(config.keyLink)
+        print("COPY THIS LINK AND PASTE IN YOUR BROWSER!")
+        print("=======================================")
+        getKeyButton.Text = "CHECK CONSOLE (F9)"
+    end
+    
+    wait(3)
+    updateStatus("Enter the key you got from the website!", config.colors.text_light)
+    isBusy = false
+end)
+
+activateButton.MouseButton1Click:Connect(function()
+    if isBusy then return end
+    
+    if not linkCopied then
+        updateStatus("CLICK 'GET KEY' FIRST TO COPY THE LINK!", config.colors.error)
+        shakeFrame()
+        return
+    end
+    
+    if keyInput.Text == "" then
+        updateStatus("Please enter the key from the website!", config.colors.error)
+        shakeFrame()
+        return
+    end
+    
+    if keyInput.Text == config.correctKey then
+        isBusy = true
+        activateButton.Text = "SUCCESS!"
+        activateButton.BackgroundColor3 = config.colors.success
+        updateStatus("Authentication successful! Loading your content...", config.colors.success)
+        
+        wait(2)
+        
+        screenGui:Destroy()
+        
+        print("=======================================")
+        print("   AUTHENTICATION SUCCESSFUL!")
+        print("   System initialized successfully")
+        print("=======================================")
+    else
+        isBusy = true
+        updateStatus("Invalid key! Make sure you got it from the website", config.colors.error)
+        activateButton.Text = "INVALID KEY"
+        activateButton.BackgroundColor3 = config.colors.error
+        
+        shakeFrame()
+        
+        -- Error flash on input
+        keyInputStroke.Color = config.colors.error
+        keyInputStroke.Thickness = 2
+        wait(0.5)
+        keyInputStroke.Color = config.colors.stroke
+        keyInputStroke.Thickness = 1
+        
+        wait(1.5)
+        activateButton.Text = "ACTIVATE KEY"
+        activateButton.BackgroundColor3 = config.colors.primary
+        updateStatus("Enter the key you got from the website!", config.colors.text_light)
+        isBusy = false
+    end
+end)
+
+-- Focus effects for input
+keyInput.Focused:Connect(function()
+    keyInputStroke.Color = config.colors.primary
+    keyInputStroke.Thickness = 2
+    keyInputStroke.Transparency = 0
+end)
+
+keyInput.FocusLost:Connect(function()
+    keyInputStroke.Color = config.colors.stroke
+    keyInputStroke.Thickness = 1
+    keyInputStroke.Transparency = 0.5
+end)
+
+-- Start animation
+animateInstructions()
+
+print("=======================================")
+print("KEY SYSTEM LOADED SUCCESSFULLY!")
+print("Follow the instructions on screen")
+print("=======================================")
